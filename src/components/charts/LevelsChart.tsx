@@ -1,4 +1,5 @@
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
+import { useI18n } from "../../i18n";
 import type { StudentStat } from "../../lib/indicators";
 import Card from "../Card";
 
@@ -9,8 +10,9 @@ const LEVELS = [
 ];
 
 export default function LevelsChart({ rows }: { rows: StudentStat[] }) {
+  const { t } = useI18n();
   const data = LEVELS.map((l) => ({
-    name: `Niveau ${l.level}`,
+    name: t("levelN", { n: l.level }),
     value: rows.filter((r) => r.level === l.level).length,
     color: l.color,
   }));
@@ -18,17 +20,13 @@ export default function LevelsChart({ rows }: { rows: StudentStat[] }) {
 
   return (
     <Card className="h-full">
-      <h2 className="font-display text-lg font-bold text-navy">Répartition des niveaux</h2>
-      <p className="text-sm text-slate-500">Niveau obtenu au test de départ</p>
+      <h2 className="font-display text-lg font-bold text-navy">{t("levelsTitle")}</h2>
+      <p className="text-sm text-slate-500">{t("levelsSub")}</p>
       {total === 0 ? (
-        <p className="mt-6 text-slate-600">Aucun test terminé pour le moment.</p>
+        <p className="mt-6 text-slate-600">{t("levelsEmpty")}</p>
       ) : (
         <>
-          <div
-            className="mt-2 h-44"
-            role="img"
-            aria-label="Anneau de répartition des élèves par niveau"
-          >
+          <div dir="ltr" className="mt-2 h-44" role="img" aria-label={t("levelsAria")}>
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
@@ -45,7 +43,7 @@ export default function LevelsChart({ rows }: { rows: StudentStat[] }) {
                       <Cell key={d.name} fill={d.color} />
                     ))}
                 </Pie>
-                <Tooltip formatter={(value) => `${value} élève(s)`} />
+                <Tooltip formatter={(value) => t("pupilsCount", { n: String(value) })} />
               </PieChart>
             </ResponsiveContainer>
           </div>

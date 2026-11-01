@@ -2,7 +2,11 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import Button from "../components/Button";
 import Card from "../components/Card";
+import LevelsChart from "../components/charts/LevelsChart";
+import ProgressChart from "../components/charts/ProgressChart";
+import LanguageSwitcher from "../components/LanguageSwitcher";
 import { useAuth } from "../hooks/useAuth";
+import { useI18n } from "../i18n";
 import {
   computeClassStats,
   type ClassStats,
@@ -10,8 +14,6 @@ import {
   type StudentLite,
 } from "../lib/indicators";
 import { supabase } from "../lib/supabase";
-import LevelsChart from "../components/charts/LevelsChart";
-import ProgressChart from "../components/charts/ProgressChart";
 
 type ClassInfo = { id: string; name: string; code: string };
 
@@ -51,9 +53,11 @@ function Indicator({
 export default function ClassDetail() {
   const { id } = useParams();
   const { user, loading } = useAuth();
+  const { t } = useI18n();
   const [info, setInfo] = useState<ClassInfo | null>(null);
   const [stats, setStats] = useState<ClassStats | null>(null);
   const [error, setError] = useState("");
+  const [notFound, setNotFound] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -63,8 +67,12 @@ export default function ClassDetail() {
       .select("id, name, code")
       .eq("id", id)
       .maybeSingle();
-    if (e1 || !cls) {
-      setError(e1?.message ?? "Classe introuvable.");
+    if (e1) {
+      setError(e1.message);
+      return;
+    }
+    if (!cls) {
+      setNotFound(true);
       return;
     }
     const { data: students, error: e2 } = await supabase
@@ -94,6 +102,7 @@ export default function ClassDetail() {
     setInfo(cls);
     setStats(computeClassStats(list, sessions));
     setError("");
+    setNotFound(false);
   }, [id]);
 
   useEffect(() => {
@@ -106,35 +115,41 @@ export default function ClassDetail() {
     setBusy(false);
   }
 
-  if (loading) return <p className="p-10 text-center">Chargement...</p>;
+  if (loading) return <p className="p-10 text-center">{t("loading")}</p>;
   if (!user || user.is_anonymous) return <Navigate to="/connexion" replace />;
 
   return (
     <main className="min-h-screen bg-cyan-50 p-6">
       <div className="mx-auto max-w-3xl space-y-6">
-        <Link to="/enseignant" className="text-sm font-semibold text-cyan-700 hover:underline">
-          ← Mes classes
-        </Link>
+        <div className="flex items-center justify-between gap-3">
+          <Link to="/enseignant" className="text-sm font-semibold text-cyan-700 hover:underline">
+            {t("backClasses")}
+          </Link>
+          <LanguageSwitcher />
+        </div>
 
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="font-display text-3xl font-extrabold text-navy">
-              {info?.name ?? "Classe"}
+              {info?.name ?? t("classWord")}
             </h1>
             {info && (
               <p className="mt-1 text-sm text-slate-600">
-                Code : <span className="font-mono font-bold tracking-widest">{info.code}</span>
+                {t("codeShort")} :{" "}
+                <span dir="ltr" className="inline-block font-mono font-bold tracking-widest">
+                  {info.code}
+                </span>
               </p>
             )}
           </div>
           <Button variant="secondary" onClick={refresh} disabled={busy}>
-            {busy ? "Actualisation..." : "Actualiser"}
+            {busy ? t("refreshing") : t("refresh")}
           </Button>
         </header>
 
-        {error && (
+        {(error || notFound) && (
           <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800" role="alert">
-            {error}
+            {notFound ? t("errClassNotFound") : error}
           </p>
         )}
 
@@ -142,21 +157,21 @@ export default function ClassDetail() {
           <>
             <div className="grid gap-4 sm:grid-cols-2">
               <Indicator
-                title="Élèves en progression"
+                title={t("ind1Title")}
                 value={stats.improvedPct}
                 detail={
                   stats.evaluated === 0
-                    ? "Pas encore d'élève avec deux séances."
-                    : `${stats.improved} élève(s) sur ${stats.evaluated} ont un score plus élevé qu'au départ.`
+                    ? t("ind1None")
+                    : t("ind1Detail", { improved: stats.improved, evaluated: stats.evaluated })
                 }
               />
               <Indicator
-                title="Utilisation cette semaine"
+                title={t("ind2Title")}
                 value={stats.activePct}
                 detail={
                   stats.total === 0
-                    ? "Aucun élève n'a rejoint la classe."
-                    : `${stats.active} élève(s) actif(s) sur ${stats.total} cette semaine.`
+                    ? t("ind2None")
+                    : t("ind2Detail", { active: stats.active, total: stats.total })
                 }
               />
             </div>
@@ -171,12 +186,10 @@ export default function ClassDetail() {
             </div>
 
             <section className="space-y-3">
-              <h2 className="font-display text-xl font-bold">Élèves</h2>
+              <h2 className="font-display text-xl font-bold">{t("studentsTitle")}</h2>
               {stats.rows.length === 0 && (
                 <Card>
-                  <p className="text-slate-600">
-                    Aucun élève n'a encore rejoint. Donne-leur le code {info?.code}.
-                  </p>
+                  <p className="text-slate-600">{t("noStudents", { code: info?.code ?? "" })}</p>
                 </Card>
               )}
               {stats.rows.map((r) => (
@@ -184,22 +197,23 @@ export default function ClassDetail() {
                   <div>
                     <p className="font-display text-lg font-bold">{r.nickname}</p>
                     <p className="text-sm text-slate-500">
-                      {r.level ? `Niveau ${r.level} · ` : ""}
-                      {r.count} séance(s)
+                      {r.level ? `${t("levelN", { n: r.level })} · ` : ""}
+                      {t("sessionsCount", { n: r.count })}
                     </p>
                   </div>
                   <div className="flex items-center gap-5 text-sm">
                     <div>
-                      <p className="text-slate-500">Départ</p>
+                      <p className="text-slate-500">{t("colStart")}</p>
                       <p className="font-bold">{r.first === null ? "—" : `${r.first} %`}</p>
                     </div>
                     <div>
-                      <p className="text-slate-500">Actuel</p>
+                      <p className="text-slate-500">{t("colNow")}</p>
                       <p className="font-bold">{r.last === null ? "—" : `${r.last} %`}</p>
                     </div>
                     <div>
-                      <p className="text-slate-500">Évolution</p>
+                      <p className="text-slate-500">{t("colChange")}</p>
                       <p
+                        dir="ltr"
                         className={`font-bold ${
                           r.delta === null
                             ? "text-slate-400"
@@ -218,20 +232,17 @@ export default function ClassDetail() {
                     <span
                       className={`rounded-full px-3 py-1 ${r.activeThisWeek ? "bg-cyan-50 text-cyan-700" : "bg-slate-100 text-slate-500"}`}
                     >
-                      {r.activeThisWeek ? "Actif cette semaine" : "Inactif cette semaine"}
+                      {r.activeThisWeek ? t("activeWeek") : t("inactiveWeek")}
                     </span>
                     <span
                       className={`rounded-full px-3 py-1 ${r.needsSupport ? "bg-amber-50 text-amber-800" : "bg-slate-100 text-slate-500"}`}
                     >
-                      {r.needsSupport ? "Accompagnement à envisager" : "Suivi habituel"}
+                      {r.needsSupport ? t("needsSupport") : t("usualFollow")}
                     </span>
                   </div>
                 </Card>
               ))}
-              <p className="text-xs text-slate-500">
-                Un score court ne prouve pas une difficulté durable : c'est un repère pour observer
-                et échanger.
-              </p>
+              <p className="text-xs text-slate-500">{t("cautionNote")}</p>
             </section>
           </>
         )}
