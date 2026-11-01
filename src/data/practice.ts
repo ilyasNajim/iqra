@@ -1,9 +1,11 @@
 import { shuffle, type Level } from "../lib/scoring";
 import type { Question } from "./questions";
+import { readingTranslations } from "./readingTranslations";
 
 export type Subject = "all" | "reading" | "math";
 export const SESSION_LENGTH = 5;
 
+// Le français est écrit ici ; les traductions viennent de readingTranslations.ts
 const reading = (
   id: string,
   level: Level,
@@ -11,7 +13,13 @@ const reading = (
   options: string[],
   correct: number,
   explanation: string,
-): Question => ({ id, level, subject: "reading", prompt, options, correct, explanation });
+): Question => ({
+  id,
+  level,
+  subject: "reading",
+  correct,
+  text: { fr: { prompt, options, explanation }, ...(readingTranslations[id] ?? {}) },
+});
 
 export const readingBank: Question[] = [
   reading(
@@ -158,59 +166,96 @@ export const readingBank: Question[] = [
   ),
 ];
 
+// ----- Maths générées au hasard, avec explications en 3 langues -----
+type Tri = { fr: string; en: string; ar: string };
+
 const rnd = (min: number, max: number) => min + Math.floor(Math.random() * (max - min + 1));
 let counter = 0;
 
+const expr = (e: string): Tri => ({ fr: `${e} = ?`, en: `${e} = ?`, ar: `${e} = ؟` });
+
+const addTxt = (a: number, b: number, r: number): Tri => ({
+  fr: `${a} et ${b} font ${r}.`,
+  en: `${a} plus ${b} makes ${r}.`,
+  ar: `${a} زائد ${b} يساوي ${r}.`,
+});
+const subTxt = (a: number, b: number, r: number): Tri => ({
+  fr: `Si on enlève ${b} de ${a}, il reste ${r}.`,
+  en: `Take ${b} away from ${a} and ${r} is left.`,
+  ar: `إذا طرحنا ${b} من ${a} يبقى ${r}.`,
+});
+const mulTxt = (a: number, b: number, r: number): Tri => ({
+  fr: `${a} groupes de ${b} font ${r}.`,
+  en: `${a} groups of ${b} make ${r}.`,
+  ar: `${a} مجموعات من ${b} تعطي ${r}.`,
+});
+
 function makeMath(level: Level): Question {
-  let prompt: string;
+  let prompt: Tri;
   let answer: number;
-  let explanation: string;
+  let explanation: Tri;
 
   if (level === 1) {
     if (Math.random() < 0.5) {
       const a = rnd(1, 9);
       const b = rnd(1, 9);
-      prompt = `${a} + ${b} = ?`;
       answer = a + b;
-      explanation = `${a} et ${b} font ${answer}.`;
+      prompt = expr(`${a} + ${b}`);
+      explanation = addTxt(a, b, answer);
     } else {
       const a = rnd(6, 18);
       const b = rnd(1, Math.min(9, a));
-      prompt = `${a} − ${b} = ?`;
       answer = a - b;
-      explanation = `Si on enlève ${b} de ${a}, il reste ${answer}.`;
+      prompt = expr(`${a} − ${b}`);
+      explanation = subTxt(a, b, answer);
     }
   } else if (level === 2) {
     if (Math.random() < 0.5) {
       const a = rnd(11, 20);
       const b = rnd(2, 9);
-      prompt = `${a} − ${b} = ?`;
       answer = a - b;
-      explanation = `Si on enlève ${b} de ${a}, il reste ${answer}.`;
+      prompt = expr(`${a} − ${b}`);
+      explanation = subTxt(a, b, answer);
     } else {
       const a = rnd(2, 5);
       const b = rnd(2, 9);
-      prompt = `${a} × ${b} = ?`;
       answer = a * b;
-      explanation = `${a} groupes de ${b} font ${answer}.`;
+      prompt = expr(`${a} × ${b}`);
+      explanation = mulTxt(a, b, answer);
     }
   } else if (Math.random() < 0.5) {
     const a = rnd(3, 9);
     const b = rnd(4, 9);
-    prompt = `${a} × ${b} = ?`;
     answer = a * b;
-    explanation = `${a} groupes de ${b} font ${answer}.`;
+    prompt = expr(`${a} × ${b}`);
+    explanation = mulTxt(a, b, answer);
   } else {
     const pct = [10, 25, 50][rnd(0, 2)];
     const base = [20, 40, 60, 80, 100, 200][rnd(0, 5)];
-    prompt = `${pct} % de ${base} = ?`;
     answer = (base * pct) / 100;
+    prompt = {
+      fr: `${pct} % de ${base} = ?`,
+      en: `${pct}% of ${base} = ?`,
+      ar: `${pct}٪ من ${base} = ؟`,
+    };
     explanation =
       pct === 50
-        ? `50 %, c'est la moitié : la moitié de ${base} est ${answer}.`
+        ? {
+            fr: `50 %, c'est la moitié : la moitié de ${base} est ${answer}.`,
+            en: `50% is one half: half of ${base} is ${answer}.`,
+            ar: `50٪ تعني النصف: نصف ${base} هو ${answer}.`,
+          }
         : pct === 25
-          ? `25 %, c'est un quart : le quart de ${base} est ${answer}.`
-          : `10 %, c'est la dixième partie : ${base} ÷ 10 = ${answer}.`;
+          ? {
+              fr: `25 %, c'est un quart : le quart de ${base} est ${answer}.`,
+              en: `25% is one quarter: a quarter of ${base} is ${answer}.`,
+              ar: `25٪ تعني الربع: ربع ${base} هو ${answer}.`,
+            }
+          : {
+              fr: `10 %, c'est la dixième partie : ${base} ÷ 10 = ${answer}.`,
+              en: `10% is one tenth: ${base} ÷ 10 = ${answer}.`,
+              ar: `10٪ تعني العُشر: ${base} ÷ 10 = ${answer}.`,
+            };
   }
 
   const wrong: number[] = [];
@@ -219,15 +264,18 @@ function makeMath(level: Level): Question {
     if (value >= 0 && !wrong.includes(value)) wrong.push(value);
     if (wrong.length === 3) break;
   }
+  const options = [String(answer), ...wrong.map(String)];
 
   return {
     id: `m${level}-${++counter}`,
     level,
     subject: "math",
-    prompt,
-    options: [String(answer), ...wrong.map(String)],
     correct: 0,
-    explanation,
+    text: {
+      fr: { prompt: prompt.fr, options, explanation: explanation.fr },
+      en: { prompt: prompt.en, options, explanation: explanation.en },
+      ar: { prompt: prompt.ar, options, explanation: explanation.ar },
+    },
   };
 }
 
@@ -238,8 +286,9 @@ function makeMathSet(level: Level, count: number): Question[] {
   while (set.length < count && guard < 50) {
     guard += 1;
     const q = makeMath(level);
-    if (seen.has(q.prompt)) continue;
-    seen.add(q.prompt);
+    const key = q.text.fr.prompt;
+    if (seen.has(key)) continue;
+    seen.add(key);
     set.push(q);
   }
   return set;

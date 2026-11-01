@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useCountUp } from "../../hooks/useCountUp";
-import type { Question } from "../../data/questions";
+import { localize, type Question } from "../../data/questions";
 import { useI18n } from "../../i18n";
 import { supabase } from "../../lib/supabase";
 import { LEVEL_KEYS, levelFromScore, shuffle, xpFromScore } from "../../lib/scoring";
@@ -60,9 +60,9 @@ export default function QuizRunner({
   practiceLevel,
   onRestart,
 }: Props) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const prepared = useMemo(
-    () => questions.map((q) => ({ ...q, order: shuffle(q.options.map((_, i) => i)) })),
+    () => questions.map((q) => ({ ...q, order: shuffle(q.text.fr.options.map((_, i) => i)) })),
     [questions],
   );
   const [index, setIndex] = useState(0);
@@ -76,6 +76,7 @@ export default function QuizRunner({
 
   const total = prepared.length;
   const q = prepared[index];
+  const content = localize(q, lang);
   const xp = useCountUp(xpFromScore(score), finished);
 
   useEffect(() => {
@@ -249,8 +250,11 @@ export default function QuizRunner({
               {q.subject === "reading" ? t("subjReading") : t("subjMath")} ·{" "}
               {t("levelN", { n: q.level })}
             </span>
-            <h1 className="mt-4 font-display text-2xl font-extrabold leading-snug text-navy">
-              {q.prompt}
+            <h1
+              dir="auto"
+              className="mt-4 font-display text-2xl font-extrabold leading-snug text-navy"
+            >
+              {content.prompt}
             </h1>
 
             <div className="mt-6 grid gap-3">
@@ -283,7 +287,9 @@ export default function QuizRunner({
                     >
                       {"ABCD"[position]}
                     </span>
-                    <span className="flex-1">{q.options[optionIndex]}</span>
+                    <span dir="auto" className="flex-1">
+                      {content.options[optionIndex]}
+                    </span>
                     {picked !== null && isCorrect && <Check />}
                     {picked !== null && isPicked && !isCorrect && <Cross />}
                   </button>
@@ -299,7 +305,9 @@ export default function QuizRunner({
                 role="status"
               >
                 <p className="font-bold">{picked === q.correct ? t("correctXp") : t("notQuite")}</p>
-                <p className="mt-1 text-sm text-slate-700">{q.explanation}</p>
+                <p dir="auto" className="mt-1 text-sm text-slate-700">
+                  {content.explanation}
+                </p>
               </div>
             )}
 
