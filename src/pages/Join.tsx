@@ -2,6 +2,8 @@ import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Button from "../components/Button";
 import Card from "../components/Card";
+import LanguageSwitcher from "../components/LanguageSwitcher";
+import { useI18n } from "../i18n";
 import { supabase } from "../lib/supabase";
 
 type JoinResult = {
@@ -9,24 +11,22 @@ type JoinResult = {
   student_id?: string;
 };
 
-function friendlyError(message: string): string {
-  if (message.includes("invalid_code"))
-    return "Ce code de classe n'existe pas. Vérifie-le avec ton enseignant.";
-  if (message.includes("nickname_too_short")) return "Ton pseudo doit avoir au moins 2 lettres.";
-  if (message.includes("invalid_pin"))
-    return "Ton code personnel doit avoir exactement 4 chiffres.";
-  if (message.toLowerCase().includes("anonymous"))
-    return "La connexion anonyme est désactivée dans Supabase.";
-  return message;
-}
-
 export default function Join() {
   const navigate = useNavigate();
+  const { t } = useI18n();
   const [code, setCode] = useState("");
   const [nickname, setNickname] = useState("");
   const [pin, setPin] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+
+  function friendlyError(error: string): string {
+    if (error.includes("invalid_code")) return t("errInvalidCode");
+    if (error.includes("nickname_too_short")) return t("errNickShort");
+    if (error.includes("invalid_pin")) return t("errInvalidPin");
+    if (error.toLowerCase().includes("anonymous")) return t("errAnon");
+    return error;
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -54,32 +54,27 @@ export default function Join() {
       return;
     }
     const result = data as JoinResult;
-    if (result.status === "wrong_pin") {
-      setMessage(
-        "Ce pseudo existe déjà dans cette classe. Entre ton code personnel, ou choisis un autre pseudo.",
-      );
-    } else if (result.status === "locked") {
-      setMessage("Trop d'essais pour ce pseudo. Réessaie dans 15 minutes.");
-    } else {
-      navigate("/eleve");
-    }
+    if (result.status === "wrong_pin") setMessage(t("errNickTaken"));
+    else if (result.status === "locked") setMessage(t("errLocked"));
+    else navigate("/eleve");
   }
 
   const input =
     "w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-100";
 
   return (
-    <main className="grid min-h-screen place-items-center bg-cyan-50 p-6">
+    <main className="relative grid min-h-screen place-items-center bg-cyan-50 p-6">
+      <div className="absolute end-4 top-4">
+        <LanguageSwitcher />
+      </div>
       <Card className="w-full max-w-md">
-        <h1 className="font-display text-3xl font-extrabold text-navy">Espace élève</h1>
-        <p className="mt-2 text-sm text-slate-600">
-          Nouveau ? Choisis un pseudo (pas ton vrai nom) et 4 chiffres à retenir. Déjà inscrit ?
-          Entre les mêmes pour reprendre.
-        </p>
+        <h1 className="font-display text-3xl font-extrabold text-navy">{t("cardStudentTitle")}</h1>
+        <p className="mt-2 text-sm text-slate-600">{t("joinIntro")}</p>
         <form onSubmit={handleSubmit} autoComplete="off" className="mt-6 space-y-4">
           <label className="block text-sm font-semibold">
-            Code de la classe
+            {t("classCode")}
             <input
+              dir="ltr"
               className={`${input} mt-1 text-center font-mono text-2xl font-bold uppercase tracking-widest`}
               name="iqra-classe"
               type="text"
@@ -93,7 +88,7 @@ export default function Join() {
             />
           </label>
           <label className="block text-sm font-semibold">
-            Pseudo
+            {t("nickname")}
             <input
               className={`${input} mt-1 font-normal`}
               name="iqra-pseudo"
@@ -109,8 +104,9 @@ export default function Join() {
             />
           </label>
           <label className="block text-sm font-semibold">
-            Code personnel (4 chiffres)
+            {t("pinLabel")}
             <input
+              dir="ltr"
               className={`${input} mt-1 text-center font-mono text-2xl font-bold tracking-[0.5em] [-webkit-text-security:disc]`}
               name="iqra-pin"
               type="text"
@@ -129,14 +125,14 @@ export default function Join() {
             </p>
           )}
           <Button type="submit" className="w-full" disabled={busy}>
-            {busy ? "Un instant..." : "Entrer"}
+            {busy ? t("wait") : t("enter")}
           </Button>
         </form>
         <Link
           to="/"
           className="mt-5 inline-block text-sm font-semibold text-cyan-700 hover:underline"
         >
-          Retour à l'accueil
+          {t("backHome")}
         </Link>
       </Card>
     </main>

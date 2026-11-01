@@ -1,9 +1,12 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import LanguageSwitcher from "../components/LanguageSwitcher";
+import { useI18n } from "../i18n";
 
 const OPTIONS = ["36", "42", "48", "45"];
 
 function MiniQuiz() {
+  const { t } = useI18n();
   const [picked, setPicked] = useState<string | null>(null);
   return (
     <div className="relative w-full max-w-sm">
@@ -12,10 +15,10 @@ function MiniQuiz() {
       </span>
       <div className="rounded-3xl bg-white p-6 shadow-2xl shadow-cyan-500/20 ring-1 ring-cyan-100">
         <div className="mb-4 flex items-center justify-between text-xs font-semibold">
-          <span className="rounded-full bg-cyan-50 px-3 py-1 text-cyan-700">Maths · Niveau 2</span>
-          <span className="text-slate-400">Essaie !</span>
+          <span className="rounded-full bg-cyan-50 px-3 py-1 text-cyan-700">{t("quizTag")}</span>
+          <span className="text-slate-400">{t("quizTry")}</span>
         </div>
-        <p dir="ltr" className="mb-5 font-display text-3xl font-extrabold">
+        <p dir="ltr" className="mb-5 text-start font-display text-3xl font-extrabold">
           6 × 7 = ?
         </p>
         <div className="grid grid-cols-2 gap-3">
@@ -41,11 +44,7 @@ function MiniQuiz() {
           })}
         </div>
         <p className="mt-4 min-h-6 text-sm font-medium text-slate-600" aria-live="polite">
-          {picked === null
-            ? ""
-            : picked === "42"
-              ? "Bravo ! +10 XP"
-              : "Presque ! La bonne réponse est 42."}
+          {picked === null ? "" : picked === "42" ? t("quizGood") : t("quizBad")}
         </p>
       </div>
     </div>
@@ -53,16 +52,16 @@ function MiniQuiz() {
 }
 
 const STATS = [
-  ["47 %", "des élèves ont le niveau minimum en lecture (59 % en 2012)"],
-  ["1 sur 5", "des écoles primaires n'ont pas les services de base"],
-  ["28 %", "finissent le lycée en Afrique subsaharienne"],
-];
+  ["stat1Value", "stat1Text"],
+  ["stat2Value", "stat2Text"],
+  ["stat3Value", "stat3Text"],
+] as const;
 
 const STEPS = [
-  ["1", "Le test", "6 questions pour trouver son niveau."],
-  ["2", "L'entraînement", "Des exercices adaptés, avec correction immédiate."],
-  ["3", "Le suivi", "Scores, badges et tableau de bord enseignant."],
-];
+  ["1", "step1Title", "step1Text"],
+  ["2", "step2Title", "step2Text"],
+  ["3", "step3Title", "step3Text"],
+] as const;
 
 const primaryLink =
   "rounded-2xl bg-cyan-500 px-7 py-4 font-display font-bold text-white shadow-lg shadow-cyan-500/30 transition hover:-translate-y-0.5 hover:bg-cyan-600";
@@ -70,20 +69,22 @@ const secondaryLink =
   "rounded-2xl border border-slate-200 bg-white px-7 py-4 font-display font-bold text-navy transition hover:-translate-y-0.5 hover:border-cyan-400";
 
 export default function Home() {
+  const { t } = useI18n();
   return (
     <div className="overflow-hidden">
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
+      <header className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-5">
         <span className="font-display text-xl font-extrabold tracking-[0.2em]">IQRA</span>
         <nav className="flex items-center gap-4 text-sm font-semibold">
           <Link to="/connexion" className="text-slate-600 hover:text-cyan-700">
-            Enseignant
+            {t("navTeacher")}
           </Link>
           <Link
             to="/rejoindre"
             className="rounded-xl bg-cyan-50 px-4 py-2 text-cyan-700 hover:bg-cyan-100"
           >
-            Élève
+            {t("navStudent")}
           </Link>
+          <LanguageSwitcher />
         </nav>
       </header>
 
@@ -93,21 +94,18 @@ export default function Home() {
           <div className="pointer-events-none absolute bottom-0 start-0 h-72 w-72 rounded-full bg-sun/20 blur-3xl" />
           <div className="relative">
             <span className="inline-block rounded-full bg-cyan-50 px-4 py-1.5 text-xs font-bold tracking-widest text-cyan-700 ring-1 ring-cyan-200">
-              ODD 4 · ÉDUCATION DE QUALITÉ
+              {t("badgeOdd")}
             </span>
-            <h1 className="mt-6 bg-gradient-to-br from-navy via-navy to-cyan-500 bg-clip-text pb-2 font-display text-5xl font-extrabold leading-[1.05] tracking-tight text-transparent sm:text-7xl">
-              Apprendre, jouer, progresser.
+            <h1 className="mt-6 bg-gradient-to-br from-navy via-navy to-cyan-500 bg-clip-text pb-2 font-display text-5xl font-extrabold leading-[1.1] tracking-tight text-transparent sm:text-7xl">
+              {t("homeTitle")}
             </h1>
-            <p className="mt-6 max-w-md text-lg text-slate-600">
-              Des exercices de lecture et de maths, adaptés au niveau de chaque élève. Les
-              enseignants suivent la classe.
-            </p>
+            <p className="mt-6 max-w-md text-lg text-slate-600">{t("homeText")}</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link to="/rejoindre" className={primaryLink}>
-                Je suis élève
+                {t("imStudent")}
               </Link>
               <Link to="/connexion" className={secondaryLink}>
-                Espace enseignant
+                {t("teacherSpace")}
               </Link>
             </div>
           </div>
@@ -118,20 +116,18 @@ export default function Home() {
 
         <section className="bg-navy py-16 text-white">
           <div className="mx-auto grid max-w-6xl gap-10 px-6 sm:grid-cols-3">
-            {STATS.map(([n, t]) => (
-              <div key={n}>
-                <p className="font-display text-5xl font-extrabold text-sun">{n}</p>
-                <p className="mt-2 text-slate-300">{t}</p>
+            {STATS.map(([value, text]) => (
+              <div key={value}>
+                <p className="font-display text-5xl font-extrabold text-sun">{t(value)}</p>
+                <p className="mt-2 text-slate-300">{t(text)}</p>
               </div>
             ))}
           </div>
-          <p className="mx-auto mt-10 max-w-6xl px-6 text-xs text-slate-400">
-            Source : Nations Unies, ODD 4 · Progrès 2026
-          </p>
+          <p className="mx-auto mt-10 max-w-6xl px-6 text-xs text-slate-400">{t("statSource")}</p>
         </section>
 
         <section className="mx-auto max-w-6xl px-6 py-20">
-          <h2 className="font-display text-3xl font-extrabold sm:text-4xl">Comment ça marche ?</h2>
+          <h2 className="font-display text-3xl font-extrabold sm:text-4xl">{t("howTitle")}</h2>
           <div className="mt-10 grid gap-6 sm:grid-cols-3">
             {STEPS.map(([n, title, text]) => (
               <div
@@ -141,8 +137,8 @@ export default function Home() {
                 <span className="grid h-11 w-11 place-items-center rounded-2xl bg-cyan-50 font-display font-extrabold text-cyan-600">
                   {n}
                 </span>
-                <h3 className="mt-5 font-display text-xl font-bold">{title}</h3>
-                <p className="mt-2 text-slate-600">{text}</p>
+                <h3 className="mt-5 font-display text-xl font-bold">{t(title)}</h3>
+                <p className="mt-2 text-slate-600">{t(text)}</p>
               </div>
             ))}
           </div>
@@ -153,23 +149,21 @@ export default function Home() {
             to="/rejoindre"
             className="rounded-3xl bg-gradient-to-br from-cyan-500 to-cyan-700 p-8 text-white transition hover:-translate-y-1"
           >
-            <h3 className="font-display text-2xl font-extrabold">Espace élève</h3>
-            <p className="mt-2 text-cyan-50">
-              Rejoins ta classe avec un code, fais le test, gagne des points.
-            </p>
+            <h3 className="font-display text-2xl font-extrabold">{t("cardStudentTitle")}</h3>
+            <p className="mt-2 text-cyan-50">{t("cardStudentText")}</p>
           </Link>
           <Link
             to="/connexion"
             className="rounded-3xl bg-white p-8 ring-1 ring-slate-200 transition hover:-translate-y-1 hover:shadow-xl"
           >
-            <h3 className="font-display text-2xl font-extrabold">Espace enseignant</h3>
-            <p className="mt-2 text-slate-600">Crée une classe et suis les résultats en direct.</p>
+            <h3 className="font-display text-2xl font-extrabold">{t("cardTeacherTitle")}</h3>
+            <p className="mt-2 text-slate-600">{t("cardTeacherText")}</p>
           </Link>
         </section>
       </main>
 
       <footer className="border-t border-slate-200 py-6 text-center text-sm text-slate-500">
-        Projet IQRA · ODD 4 · Informatique responsable
+        {t("footer")}
       </footer>
     </div>
   );

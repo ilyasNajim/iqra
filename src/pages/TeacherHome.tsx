@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, Navigate } from "react-router-dom";
 import Button from "../components/Button";
 import Card from "../components/Card";
+import LanguageSwitcher from "../components/LanguageSwitcher";
 import { useAuth } from "../hooks/useAuth";
+import { useI18n } from "../i18n";
 import { generateClassCode } from "../lib/classCode";
 import { supabase } from "../lib/supabase";
 
@@ -10,6 +12,7 @@ type ClassRow = { id: string; name: string; code: string; created_at: string };
 
 export default function TeacherHome() {
   const { user, loading } = useAuth();
+  const { t } = useI18n();
   const [classes, setClasses] = useState<ClassRow[]>([]);
   const [name, setName] = useState("");
   const [error, setError] = useState("");
@@ -33,7 +36,7 @@ export default function TeacherHome() {
     e.preventDefault();
     const clean = name.trim();
     if (clean.length < 2) {
-      setError("Donne un nom à la classe (2 lettres minimum).");
+      setError(t("errName"));
       return;
     }
     setBusy(true);
@@ -54,7 +57,7 @@ export default function TeacherHome() {
         return;
       }
     }
-    setError("Impossible de créer un code unique. Réessaie.");
+    setError(t("errCode"));
     setBusy(false);
   }
 
@@ -64,38 +67,41 @@ export default function TeacherHome() {
       setCopied(code);
       setTimeout(() => setCopied(null), 1500);
     } catch {
-      setError("Copie impossible. Recopie le code à la main.");
+      setError(t("errCopy"));
     }
   }
 
-  if (loading) return <p className="p-10 text-center">Chargement...</p>;
+  if (loading) return <p className="p-10 text-center">{t("loading")}</p>;
   if (!user || user.is_anonymous) return <Navigate to="/connexion" replace />;
 
   return (
     <main className="min-h-screen bg-cyan-50 p-6">
       <div className="mx-auto max-w-2xl space-y-6">
-        <header className="flex items-center justify-between">
+        <header className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="font-display text-3xl font-extrabold text-navy">Espace enseignant</h1>
+            <h1 className="font-display text-3xl font-extrabold text-navy">{t("teacherSpace")}</h1>
             <p className="text-sm text-slate-600">{user.email}</p>
           </div>
-          <Button variant="secondary" onClick={() => supabase.auth.signOut()}>
-            Se déconnecter
-          </Button>
+          <div className="flex items-center gap-3">
+            <LanguageSwitcher />
+            <Button variant="secondary" onClick={() => supabase.auth.signOut()}>
+              {t("logout")}
+            </Button>
+          </div>
         </header>
 
         <Card>
-          <h2 className="font-display text-xl font-bold">Créer une classe</h2>
+          <h2 className="font-display text-xl font-bold">{t("createClass")}</h2>
           <form onSubmit={handleCreate} className="mt-4 flex flex-col gap-3 sm:flex-row">
             <input
               className="flex-1 rounded-2xl border border-slate-200 bg-white px-4 py-3 outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-100"
-              placeholder="Ex : CM2 A"
+              placeholder={t("classPlaceholder")}
               maxLength={40}
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
             <Button type="submit" disabled={busy}>
-              {busy ? "Un instant..." : "Créer"}
+              {busy ? t("wait") : t("create")}
             </Button>
           </form>
           {error && (
@@ -109,28 +115,29 @@ export default function TeacherHome() {
         </Card>
 
         <section className="space-y-3">
-          <h2 className="font-display text-xl font-bold">Mes classes</h2>
-          {classes.length === 0 && (
-            <p className="text-slate-600">Aucune classe pour le moment. Crée la première.</p>
-          )}
+          <h2 className="font-display text-xl font-bold">{t("myClasses")}</h2>
+          {classes.length === 0 && <p className="text-slate-600">{t("noClass")}</p>}
           {classes.map((c) => (
-            <Card key={c.id} className="flex items-center justify-between gap-4">
+            <Card key={c.id} className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <p className="font-display text-lg font-bold">{c.name}</p>
-                <p className="text-sm text-slate-500">Code à donner aux élèves</p>
+                <p className="text-sm text-slate-500">{t("codeFor")}</p>
                 <Link
                   to={`/enseignant/classe/${c.id}`}
                   className="mt-1 inline-block text-sm font-semibold text-cyan-700 hover:underline"
                 >
-                  Voir les résultats →
+                  {t("seeResults")}
                 </Link>
               </div>
               <div className="flex items-center gap-3">
-                <span className="rounded-2xl bg-cyan-50 px-4 py-2 font-mono text-2xl font-bold tracking-widest text-cyan-700">
+                <span
+                  dir="ltr"
+                  className="rounded-2xl bg-cyan-50 px-4 py-2 font-mono text-2xl font-bold tracking-widest text-cyan-700"
+                >
                   {c.code}
                 </span>
                 <Button variant="secondary" onClick={() => copyCode(c.code)}>
-                  {copied === c.code ? "Copié ✓" : "Copier"}
+                  {copied === c.code ? t("copied") : t("copy")}
                 </Button>
               </div>
             </Card>

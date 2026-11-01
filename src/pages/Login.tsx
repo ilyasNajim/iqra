@@ -2,10 +2,13 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import Button from "../components/Button";
 import Card from "../components/Card";
+import LanguageSwitcher from "../components/LanguageSwitcher";
+import { useI18n } from "../i18n";
 import { supabase } from "../lib/supabase";
 
 export default function Login() {
   const navigate = useNavigate();
+  const { t } = useI18n();
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -17,6 +20,12 @@ export default function Login() {
     void supabase.auth.signOut();
   }, []);
 
+  function friendly(error: string): string {
+    if (error.includes("Invalid login credentials")) return t("errBadLogin");
+    if (error.includes("already registered")) return t("errUserExists");
+    return error;
+  }
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -27,9 +36,9 @@ export default function Login() {
         : await supabase.auth.signInWithPassword({ email, password });
     setBusy(false);
     if (error) {
-      setMessage(error.message);
+      setMessage(friendly(error.message));
     } else if (mode === "signup" && !data.session) {
-      setMessage("Compte créé. Vérifie ton email pour le confirmer.");
+      setMessage(t("checkEmail"));
     } else {
       navigate("/enseignant");
     }
@@ -39,14 +48,17 @@ export default function Login() {
     "w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-100";
 
   return (
-    <main className="grid min-h-screen place-items-center bg-cyan-50 p-6">
+    <main className="relative grid min-h-screen place-items-center bg-cyan-50 p-6">
+      <div className="absolute end-4 top-4">
+        <LanguageSwitcher />
+      </div>
       <Card className="w-full max-w-md">
         <h1 className="font-display text-3xl font-extrabold text-navy">
-          {mode === "login" ? "Connexion enseignant" : "Créer un compte enseignant"}
+          {mode === "login" ? t("loginTitle") : t("signupTitle")}
         </h1>
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <label className="block text-sm font-semibold">
-            Email
+            {t("email")}
             <input
               className={`${input} mt-1 font-normal`}
               type="email"
@@ -56,7 +68,7 @@ export default function Login() {
             />
           </label>
           <label className="block text-sm font-semibold">
-            Mot de passe
+            {t("password")}
             <input
               className={`${input} mt-1 font-normal`}
               type="password"
@@ -72,7 +84,7 @@ export default function Login() {
             </p>
           )}
           <Button type="submit" className="w-full" disabled={busy}>
-            {busy ? "Un instant..." : mode === "login" ? "Se connecter" : "Créer mon compte"}
+            {busy ? t("wait") : mode === "login" ? t("login") : t("signupBtn")}
           </Button>
         </form>
         <button
@@ -83,7 +95,7 @@ export default function Login() {
             setMessage("");
           }}
         >
-          {mode === "login" ? "Pas de compte ? Créer un compte" : "Déjà un compte ? Se connecter"}
+          {mode === "login" ? t("noAccount") : t("haveAccount")}
         </button>
       </Card>
     </main>
