@@ -3,22 +3,12 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import Button from "../components/Button";
 import Card from "../components/Card";
 import MyProgressChart from "../components/charts/MyProgressChart";
+import LanguageSwitcher from "../components/LanguageSwitcher";
 import { useStudent } from "../hooks/useStudent";
+import { useI18n } from "../i18n";
 import { computeProgress, type SessionRow } from "../lib/progress";
-import { LEVEL_NAMES } from "../lib/scoring";
+import { LEVEL_KEYS } from "../lib/scoring";
 import { supabase } from "../lib/supabase";
-
-const SUBJECT_LABEL: Record<string, string> = {
-  all: "lecture + maths",
-  reading: "lecture",
-  math: "maths",
-};
-
-function describe(s: SessionRow): string {
-  if (s.type === "initial") return "Test de niveau";
-  if (s.practice_level === null) return "Test";
-  return `Entraînement · niveau ${s.practice_level} · ${SUBJECT_LABEL[s.subject] ?? s.subject}`;
-}
 
 const primaryLink =
   "rounded-2xl bg-cyan-500 px-7 py-3.5 font-display font-bold text-white shadow-lg shadow-cyan-500/30 transition hover:-translate-y-0.5 hover:bg-cyan-600";
@@ -27,6 +17,7 @@ const secondaryLink =
 
 export default function StudentHome() {
   const navigate = useNavigate();
+  const { t, lang } = useI18n();
   const { user, loading, student, checked } = useStudent();
   const [sessions, setSessions] = useState<SessionRow[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -53,14 +44,27 @@ export default function StudentHome() {
     navigate("/");
   }
 
-  if (loading) return <p className="p-10 text-center">Chargement...</p>;
+  function describe(s: SessionRow): string {
+    if (s.type === "initial") return t("hInitial");
+    if (s.practice_level === null) return t("hTest");
+    const subject =
+      s.subject === "reading"
+        ? t("subjReadingShort")
+        : s.subject === "math"
+          ? t("subjMathShort")
+          : t("subjAllShort");
+    return t("hTraining", { level: s.practice_level, subject });
+  }
+
+  if (loading) return <p className="p-10 text-center">{t("loading")}</p>;
   if (!user) return <Navigate to="/rejoindre" replace />;
   if (!user.is_anonymous) return <Navigate to="/enseignant" replace />;
-  if (!checked) return <p className="p-10 text-center">Chargement...</p>;
+  if (!checked) return <p className="p-10 text-center">{t("loading")}</p>;
   if (!student) return <Navigate to="/rejoindre" replace />;
-  if (!loaded) return <p className="p-10 text-center">Chargement...</p>;
+  if (!loaded) return <p className="p-10 text-center">{t("loading")}</p>;
 
   const earned = progress.badges.filter((b) => b.earned).length;
+  const locale = lang === "fr" ? "fr-FR" : lang === "ar" ? "ar-MA" : "en-GB";
 
   return (
     <main className="min-h-screen bg-gradient-to-b from-cyan-50 to-white p-6">
@@ -68,17 +72,18 @@ export default function StudentHome() {
         <header className="animate-rise flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="font-display text-3xl font-extrabold text-navy">
-              Bienvenue, {student.nickname} !
+              {t("welcome", { name: student.nickname })}
             </h1>
             <p className="text-slate-600">
-              {progress.count === 0
-                ? "Prêt pour ton premier test ?"
-                : "Que veux-tu faire aujourd'hui ?"}
+              {progress.count === 0 ? t("firstTestPrompt") : t("whatToday")}
             </p>
           </div>
-          <Button variant="secondary" onClick={leave}>
-            Quitter
-          </Button>
+          <div className="flex items-center gap-3">
+            <LanguageSwitcher />
+            <Button variant="secondary" onClick={leave}>
+              {t("quit")}
+            </Button>
+          </div>
         </header>
 
         {error && (
@@ -89,31 +94,33 @@ export default function StudentHome() {
 
         <div className="animate-rise flex flex-wrap gap-3">
           <Link to="/eleve/test" className={primaryLink}>
-            {progress.count === 0 ? "Faire le test" : "Refaire le test"}
+            {progress.count === 0 ? t("doTest") : t("redoTest")}
           </Link>
           <Link to="/eleve/entrainement" className={secondaryLink}>
-            S'entraîner
+            {t("practice")}
           </Link>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-3">
           <Card className="bg-gradient-to-br from-navy to-cyan-800 text-white ring-0">
-            <p className="text-sm font-semibold text-cyan-100">Mon niveau</p>
+            <p className="text-sm font-semibold text-cyan-100">{t("myLevel")}</p>
             <p className="mt-2 font-display text-3xl font-extrabold">
-              {progress.currentLevel ? `Niveau ${progress.currentLevel}` : "—"}
+              {progress.currentLevel ? t("levelN", { n: progress.currentLevel }) : "—"}
             </p>
             <p className="text-cyan-100">
-              {progress.currentLevel ? LEVEL_NAMES[progress.currentLevel] : "Fais le test"}
+              {progress.currentLevel ? t(LEVEL_KEYS[progress.currentLevel]) : t("doTheTest")}
             </p>
           </Card>
 
           <Card>
-            <p className="text-sm font-semibold text-slate-500">Mes points</p>
-            <p className="mt-2 font-display text-3xl font-extrabold text-navy">{progress.xp} XP</p>
+            <p className="text-sm font-semibold text-slate-500">{t("myPoints")}</p>
+            <p className="mt-2 font-display text-3xl font-extrabold text-navy">
+              <span dir="ltr">{progress.xp} XP</span>
+            </p>
             <div
               className="mt-3 h-2.5 overflow-hidden rounded-full bg-slate-100"
               role="progressbar"
-              aria-label="Progression vers le prochain palier"
+              aria-label={t("milestoneAria")}
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={progress.xpInStep}
@@ -123,16 +130,18 @@ export default function StudentHome() {
                 style={{ width: `${progress.xpInStep}%` }}
               />
             </div>
-            <p className="mt-2 text-xs text-slate-500">Prochain palier : {progress.nextStep} XP</p>
+            <p className="mt-2 text-xs text-slate-500">
+              {t("nextMilestone", { n: progress.nextStep })}
+            </p>
           </Card>
 
           <Card>
-            <p className="text-sm font-semibold text-slate-500">Jours de suite</p>
+            <p className="text-sm font-semibold text-slate-500">{t("daysStreak")}</p>
             <p className="mt-2 font-display text-3xl font-extrabold text-navy">
               {progress.streak} <span className="text-2xl">🔥</span>
             </p>
             <p className="mt-3 text-xs text-slate-500">
-              {progress.streak === 0 ? "Fais une séance pour commencer." : "Continue demain !"}
+              {progress.streak === 0 ? t("startSession") : t("keepGoing")}
             </p>
           </Card>
         </div>
@@ -141,8 +150,8 @@ export default function StudentHome() {
 
         <section>
           <div className="mb-3 flex items-end justify-between">
-            <h2 className="font-display text-xl font-bold text-navy">Mes badges</h2>
-            <span className="text-sm font-semibold text-slate-500">
+            <h2 className="font-display text-xl font-bold text-navy">{t("myBadges")}</h2>
+            <span dir="ltr" className="text-sm font-semibold text-slate-500">
               {earned} / {progress.badges.length}
             </span>
           </div>
@@ -159,18 +168,18 @@ export default function StudentHome() {
                 <p className="text-3xl" aria-hidden="true">
                   {b.icon}
                 </p>
-                <p className="mt-2 text-sm font-bold text-navy">{b.name}</p>
-                <p className="mt-1 text-xs text-slate-600">{b.description}</p>
-                <span className="sr-only">{b.earned ? "Débloqué" : "À débloquer"}</span>
+                <p className="mt-2 text-sm font-bold text-navy">{t(b.nameKey)}</p>
+                <p className="mt-1 text-xs text-slate-600">{t(b.descKey)}</p>
+                <span className="sr-only">{b.earned ? t("unlocked") : t("toUnlock")}</span>
               </div>
             ))}
           </div>
         </section>
 
         <Card>
-          <h2 className="font-display text-lg font-bold text-navy">Mes dernières séances</h2>
+          <h2 className="font-display text-lg font-bold text-navy">{t("lastSessions")}</h2>
           {progress.history.length === 0 ? (
-            <p className="mt-3 text-slate-600">Termine une séance pour voir ton historique.</p>
+            <p className="mt-3 text-slate-600">{t("noHistory")}</p>
           ) : (
             <ul className="mt-3 divide-y divide-slate-100">
               {progress.history.map((s) => (
@@ -178,13 +187,16 @@ export default function StudentHome() {
                   <div>
                     <p className="font-semibold text-navy">{describe(s)}</p>
                     <p className="text-xs text-slate-500">
-                      {new Date(s.created_at).toLocaleDateString("fr-FR", {
+                      {new Date(s.created_at).toLocaleDateString(locale, {
                         day: "numeric",
                         month: "short",
                       })}
                     </p>
                   </div>
-                  <span className="rounded-full bg-cyan-50 px-3 py-1 text-sm font-extrabold text-cyan-700">
+                  <span
+                    dir="ltr"
+                    className="rounded-full bg-cyan-50 px-3 py-1 text-sm font-extrabold text-cyan-700"
+                  >
                     {s.score}/{s.total}
                   </span>
                 </li>

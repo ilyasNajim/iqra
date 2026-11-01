@@ -2,8 +2,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useCountUp } from "../../hooks/useCountUp";
 import type { Question } from "../../data/questions";
+import { useI18n } from "../../i18n";
 import { supabase } from "../../lib/supabase";
-import { LEVEL_NAMES, levelFromScore, shuffle, xpFromScore } from "../../lib/scoring";
+import { LEVEL_KEYS, levelFromScore, shuffle, xpFromScore } from "../../lib/scoring";
 import Button from "../Button";
 import Card from "../Card";
 import Confetti from "../Confetti";
@@ -59,6 +60,7 @@ export default function QuizRunner({
   practiceLevel,
   onRestart,
 }: Props) {
+  const { t } = useI18n();
   const prepared = useMemo(
     () => questions.map((q) => ({ ...q, order: shuffle(q.options.map((_, i) => i)) })),
     [questions],
@@ -127,19 +129,14 @@ export default function QuizRunner({
     const circumference = 2 * Math.PI * 52;
     const offset = circumference * (1 - score / total);
     const level = levelFromScore(score);
-    const message =
-      percent >= 80
-        ? "Excellent travail !"
-        : percent >= 50
-          ? "Bien joué, encore un effort !"
-          : "Continue à t'entraîner, tu progresses.";
+    const message = percent >= 80 ? t("msgHigh") : percent >= 50 ? t("msgMid") : t("msgLow");
 
     return (
       <main className="grid min-h-screen place-items-center bg-cyan-50 p-6">
         {percent >= 50 && <Confetti />}
         <Card className="animate-rise w-full max-w-md text-center">
           <h1 className="font-display text-3xl font-extrabold text-navy">
-            {mode === "test" ? "Test terminé !" : "Séance terminée !"}
+            {mode === "test" ? t("testDone") : t("sessionDone")}
           </h1>
 
           <div className="relative mx-auto mt-6 h-44 w-44">
@@ -165,7 +162,10 @@ export default function QuizRunner({
                 className="transition-[stroke-dashoffset] duration-1000 ease-out"
               />
             </svg>
-            <p className="absolute inset-0 grid place-items-center font-display text-5xl font-extrabold text-navy">
+            <p
+              dir="ltr"
+              className="absolute inset-0 grid place-items-center font-display text-5xl font-extrabold text-navy"
+            >
               {score}/{total}
             </p>
           </div>
@@ -173,26 +173,22 @@ export default function QuizRunner({
           <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
             {mode === "test" && (
               <span className="rounded-full bg-navy px-4 py-1.5 text-sm font-bold text-white">
-                Niveau {level} · {LEVEL_NAMES[level]}
+                {t("levelBadge", { n: level, name: t(LEVEL_KEYS[level]) })}
               </span>
             )}
             <span className="rounded-full bg-sun px-4 py-1.5 text-sm font-extrabold text-navy">
-              +{xp} XP
+              {t("xpGain", { n: xp })}
             </span>
           </div>
 
           <p className="mt-4 font-semibold text-navy">{message}</p>
-          {mode === "test" && (
-            <p className="mt-2 text-xs text-slate-500">
-              Le niveau est un repère simple, pas un diagnostic.
-            </p>
-          )}
+          {mode === "test" && <p className="mt-2 text-xs text-slate-500">{t("levelNote")}</p>}
           {saveError && (
             <p
               className="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800"
               role="alert"
             >
-              Résultat non enregistré : {saveError}
+              {t("saveFailed", { error: saveError })}
             </p>
           )}
 
@@ -201,11 +197,11 @@ export default function QuizRunner({
               to="/eleve"
               className="rounded-2xl bg-cyan-500 px-6 py-3 font-display font-bold text-white shadow-lg shadow-cyan-500/30 transition hover:-translate-y-0.5 hover:bg-cyan-600"
             >
-              Mon espace
+              {t("mySpace")}
             </Link>
             {onRestart && (
               <Button variant="secondary" onClick={onRestart}>
-                Recommencer
+                {t("restart")}
               </Button>
             )}
           </div>
@@ -220,7 +216,7 @@ export default function QuizRunner({
         <div className="mb-5 flex items-center gap-3">
           <Link
             to="/eleve"
-            aria-label="Quitter la séance"
+            aria-label={t("leaveAria")}
             className="grid h-10 w-10 flex-none place-items-center rounded-full bg-white text-slate-500 ring-1 ring-slate-200 transition hover:text-navy"
           >
             <Cross />
@@ -231,7 +227,7 @@ export default function QuizRunner({
               style={{ width: `${((index + (picked !== null ? 1 : 0)) / total) * 100}%` }}
             />
           </div>
-          <span className="w-12 flex-none text-end text-sm font-bold text-slate-600">
+          <span dir="ltr" className="w-12 flex-none text-end text-sm font-bold text-slate-600">
             {index + 1}/{total}
           </span>
         </div>
@@ -242,7 +238,7 @@ export default function QuizRunner({
               key={streak}
               className="animate-pop flex items-center gap-1.5 rounded-full bg-sun px-3.5 py-1 text-sm font-extrabold text-navy shadow-md shadow-amber-300/40"
             >
-              <Flame /> Série de {streak}
+              <Flame /> {t("streakN", { n: streak })}
             </span>
           )}
         </div>
@@ -250,7 +246,8 @@ export default function QuizRunner({
         <div key={q.id} className="animate-rise">
           <Card className="shadow-xl shadow-cyan-500/10">
             <span className="rounded-full bg-cyan-50 px-3 py-1 text-xs font-bold text-cyan-700">
-              {q.subject === "reading" ? "Lecture" : "Maths"} · Niveau {q.level}
+              {q.subject === "reading" ? t("subjReading") : t("subjMath")} ·{" "}
+              {t("levelN", { n: q.level })}
             </span>
             <h1 className="mt-4 font-display text-2xl font-extrabold leading-snug text-navy">
               {q.prompt}
@@ -301,16 +298,14 @@ export default function QuizRunner({
                 }`}
                 role="status"
               >
-                <p className="font-bold">
-                  {picked === q.correct ? "Bonne réponse ! +10 XP" : "Pas tout à fait."}
-                </p>
+                <p className="font-bold">{picked === q.correct ? t("correctXp") : t("notQuite")}</p>
                 <p className="mt-1 text-sm text-slate-700">{q.explanation}</p>
               </div>
             )}
 
             {picked !== null && (
               <Button className="animate-rise mt-5 w-full" onClick={next}>
-                {index === total - 1 ? "Voir mon résultat" : "Suivant"}
+                {index === total - 1 ? t("seeResult") : t("next")}
               </Button>
             )}
           </Card>

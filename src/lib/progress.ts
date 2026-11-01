@@ -1,3 +1,4 @@
+import type { Dict } from "../i18n/fr";
 import { levelFromScore, type Level } from "./scoring";
 
 export type SessionRow = {
@@ -12,8 +13,8 @@ export type SessionRow = {
 export type Badge = {
   id: string;
   icon: string;
-  name: string;
-  description: string;
+  nameKey: keyof Dict;
+  descKey: keyof Dict;
   earned: boolean;
 };
 
@@ -45,57 +46,27 @@ export function computeProgress(sessions: SessionRow[], now: Date = new Date()) 
     {
       id: "first",
       icon: "🌱",
-      name: "Premier pas",
-      description: "Terminer une séance",
+      nameKey: "bFirstName",
+      descKey: "bFirstDesc",
       earned: sorted.length >= 1,
     },
-    {
-      id: "xp100",
-      icon: "⭐",
-      name: "100 XP",
-      description: "Atteindre 100 points",
-      earned: xp >= 100,
-    },
-    {
-      id: "xp300",
-      icon: "💎",
-      name: "300 XP",
-      description: "Atteindre 300 points",
-      earned: xp >= 300,
-    },
-    {
-      id: "level2",
-      icon: "🧭",
-      name: "Explorateur",
-      description: "Obtenir le niveau 2 au test",
-      earned: maxLevel >= 2,
-    },
-    {
-      id: "level3",
-      icon: "🏆",
-      name: "Champion",
-      description: "Obtenir le niveau 3 au test",
-      earned: maxLevel === 3,
-    },
+    { id: "xp100", icon: "⭐", nameKey: "bXp100Name", descKey: "bXp100Desc", earned: xp >= 100 },
+    { id: "xp300", icon: "💎", nameKey: "bXp300Name", descKey: "bXp300Desc", earned: xp >= 300 },
+    { id: "level2", icon: "🧭", nameKey: "bL2Name", descKey: "bL2Desc", earned: maxLevel >= 2 },
+    { id: "level3", icon: "🏆", nameKey: "bL3Name", descKey: "bL3Desc", earned: maxLevel === 3 },
     {
       id: "perfect",
       icon: "🎯",
-      name: "Sans faute",
-      description: "Réussir toutes les questions d'une séance",
+      nameKey: "bPerfectName",
+      descKey: "bPerfectDesc",
       earned: sorted.some((s) => s.score === s.total),
     },
-    {
-      id: "days3",
-      icon: "📅",
-      name: "Régulier",
-      description: "Faire une séance 3 jours différents",
-      earned: days.size >= 3,
-    },
+    { id: "days3", icon: "📅", nameKey: "bDaysName", descKey: "bDaysDesc", earned: days.size >= 3 },
     {
       id: "sessions5",
       icon: "🔥",
-      name: "Persévérant",
-      description: "Terminer 5 séances",
+      nameKey: "bSessionsName",
+      descKey: "bSessionsDesc",
       earned: sorted.length >= 5,
     },
   ];

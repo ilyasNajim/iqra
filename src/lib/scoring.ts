@@ -1,9 +1,9 @@
 export type Level = 1 | 2 | 3;
 
-export const LEVEL_NAMES: Record<Level, string> = {
-  1: "Débutant",
-  2: "Explorateur",
-  3: "Champion",
+export const LEVEL_KEYS: Record<Level, "lvName1" | "lvName2" | "lvName3"> = {
+  1: "lvName1",
+  2: "lvName2",
+  3: "lvName3",
 };
 
 export function levelFromScore(score: number): Level {
