@@ -182,4 +182,10 @@ export const ar: Dict = {
   yourLevel: "مستواك",
   start: "ابدأ",
   backMySpace: "→ فضائي",
+  deleteClass: "حذف",
+  deleteWarn: "هل تريد حذف «{name}»؟ سيُمحى التلاميذ ونتائجهم نهائيًا.",
+  deleteConfirm: "حذف نهائي",
+  cancel: "إلغاء",
+  deleting: "جارٍ الحذف...",
+  errDelete: "تعذّر الحذف: {error}",
 };

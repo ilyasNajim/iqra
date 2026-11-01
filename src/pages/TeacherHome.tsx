@@ -18,6 +18,8 @@ export default function TeacherHome() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
+  const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const loadClasses = useCallback(async () => {
     const { data, error } = await supabase
@@ -71,6 +73,19 @@ export default function TeacherHome() {
     }
   }
 
+  async function deleteClass(c: ClassRow) {
+    setDeleting(true);
+    setError("");
+    const { data, error } = await supabase.from("classes").delete().eq("id", c.id).select("id");
+    setDeleting(false);
+    if (error || !data || data.length === 0) {
+      setError(t("errDelete", { error: error?.message ?? "—" }));
+      return;
+    }
+    setConfirmId(null);
+    await loadClasses();
+  }
+
   if (loading) return <p className="p-10 text-center">{t("loading")}</p>;
   if (!user || user.is_anonymous) return <Navigate to="/connexion" replace />;
 
@@ -117,31 +132,65 @@ export default function TeacherHome() {
         <section className="space-y-3">
           <h2 className="font-display text-xl font-bold">{t("myClasses")}</h2>
           {classes.length === 0 && <p className="text-slate-600">{t("noClass")}</p>}
-          {classes.map((c) => (
-            <Card key={c.id} className="flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <p className="font-display text-lg font-bold">{c.name}</p>
-                <p className="text-sm text-slate-500">{t("codeFor")}</p>
-                <Link
-                  to={`/enseignant/classe/${c.id}`}
-                  className="mt-1 inline-block text-sm font-semibold text-cyan-700 hover:underline"
-                >
-                  {t("seeResults")}
-                </Link>
-              </div>
-              <div className="flex items-center gap-3">
-                <span
-                  dir="ltr"
-                  className="rounded-2xl bg-cyan-50 px-4 py-2 font-mono text-2xl font-bold tracking-widest text-cyan-700"
-                >
-                  {c.code}
-                </span>
-                <Button variant="secondary" onClick={() => copyCode(c.code)}>
-                  {copied === c.code ? t("copied") : t("copy")}
-                </Button>
-              </div>
-            </Card>
-          ))}
+          {classes.map((c) =>
+            confirmId === c.id ? (
+              <Card key={c.id} className="ring-2 ring-red-200">
+                <p className="font-semibold text-red-700" role="alert">
+                  {t("deleteWarn", { name: c.name })}
+                </p>
+                <div className="mt-4 flex flex-wrap gap-3">
+                  <button
+                    type="button"
+                    disabled={deleting}
+                    onClick={() => deleteClass(c)}
+                    className="rounded-2xl bg-red-600 px-6 py-3 font-display font-bold text-white transition hover:bg-red-700 disabled:opacity-60"
+                  >
+                    {deleting ? t("deleting") : t("deleteConfirm")}
+                  </button>
+                  <Button
+                    variant="secondary"
+                    disabled={deleting}
+                    onClick={() => setConfirmId(null)}
+                  >
+                    {t("cancel")}
+                  </Button>
+                </div>
+              </Card>
+            ) : (
+              <Card key={c.id} className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <p className="font-display text-lg font-bold">{c.name}</p>
+                  <p className="text-sm text-slate-500">{t("codeFor")}</p>
+                  <div className="mt-1 flex flex-wrap items-center gap-4">
+                    <Link
+                      to={`/enseignant/classe/${c.id}`}
+                      className="text-sm font-semibold text-cyan-700 hover:underline"
+                    >
+                      {t("seeResults")}
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmId(c.id)}
+                      className="text-sm font-semibold text-red-600 hover:underline"
+                    >
+                      {t("deleteClass")}
+                    </button>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <span
+                    dir="ltr"
+                    className="rounded-2xl bg-cyan-50 px-4 py-2 font-mono text-2xl font-bold tracking-widest text-cyan-700"
+                  >
+                    {c.code}
+                  </span>
+                  <Button variant="secondary" onClick={() => copyCode(c.code)}>
+                    {copied === c.code ? t("copied") : t("copy")}
+                  </Button>
+                </div>
+              </Card>
+            ),
+          )}
         </section>
       </div>
     </main>

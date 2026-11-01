@@ -183,6 +183,12 @@ export const fr = {
   yourLevel: "Ton niveau",
   start: "Commencer",
   backMySpace: "← Mon espace",
+  deleteClass: "Supprimer",
+  deleteWarn: "Supprimer « {name} » ? Les élèves et leurs résultats seront effacés définitivement.",
+  deleteConfirm: "Supprimer définitivement",
+  cancel: "Annuler",
+  deleting: "Suppression...",
+  errDelete: "Suppression impossible : {error}",
 };
 
 export type Dict = typeof fr;

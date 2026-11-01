@@ -185,4 +185,10 @@ export const en: Dict = {
   yourLevel: "Your level",
   start: "Start",
   backMySpace: "← My space",
+  deleteClass: "Delete",
+  deleteWarn: "Delete “{name}”? The pupils and their results will be erased for good.",
+  deleteConfirm: "Delete permanently",
+  cancel: "Cancel",
+  deleting: "Deleting...",
+  errDelete: "Could not delete: {error}",
 };
